@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CHEPITO & LOS FANTASMAS DEL METRO — Bogotá Arcade</title>
+
+    <!-- Bootstrap 5 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@400;700;900&display=swap"
+        rel="stylesheet" />
+
+    <style>
+        /* ============================================================
+       ESTILOS GLOBALES — paleta retro bogotana
+    ============================================================ */
+        :root {
+            --amarillo: #FFD700;
+            --rojo: #E63946;
+            --azul: #1D3557;
+            --cyan: #00F5FF;
+            --verde: #2EC4B6;
+            --naranja: #FF6B35;
+            --blanco: #F8F9FA;
+            --fondo: #0A0A0F;
+            --panel: #12121A;
+            --borde: #1A1A2E;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--fondo);
+            color: var(--blanco);
+            font-family: 'Press Start 2P', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ============================================================
+       PANTALLA DE INICIO (SPLASH SCREEN)
+    ============================================================ */
+        #splash {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, var(--fondo) 70%);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        #splash h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(1.2rem, 4vw, 2.5rem);
+            color: var(--amarillo);
+            text-shadow: 0 0 20px var(--amarillo), 0 0 40px #ff8800;
+            letter-spacing: 2px;
+            line-height: 1.3;
+            margin-bottom: 0.5rem;
+        }
+
+        #splash .subtitle {
+            font-size: 0.5rem;
+            color: var(--cyan);
+            letter-spacing: 3px;
+            margin-bottom: 2.5rem;
+        }
+
+        /* Canvas de preview en splash */
+        #previewCanvas {
+            border: 3px solid var(--amarillo);
+            border-radius: 4px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+            margin-bottom: 2rem;
+            display: block;
+        }
+
+        /* Instrucciones de juego */
+        .instrucciones {
+            background: var(--panel);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            padding: 1.5rem;
+            max-width: 480px;
+            text-align: left;
+            margin-bottom: 2rem;
+        }
+
+        .instrucciones h3 {
+            font-size: 0.55rem;
+            color: var(--amarillo);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .instrucciones p {
+            font-size: 0.42rem;
+            color: #aaa;
+            margin-bottom: 0.6rem;
+            line-height: 1.8;
+        }
+
+        .instrucciones .key {
+            display: inline-block;
+            background: var(--azul);
+            color: var(--cyan);
+            border: 1px solid var(--cyan);
+            border-radius: 3px;
+            padding: 1px 6px;
+            font-size: 0.38rem;
+        }
+
+        /* Botón de iniciar */
+        #btnStart {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.7rem;
+            background: transparent;
+            color: var(--amarillo);
+            border: 2px solid var(--amarillo);
+            padding: 14px 32px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            transition: all 0.15s;
+            animation: parpadeo 1s infinite;
+        }
+
+        #btnStart:hover {
+            background: var(--amarillo);
+            color: var(--fondo);
+            animation: none;
+            box-shadow: 0 0 20px var(--amarillo);
+        }
+
+        @keyframes parpadeo {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* ============================================================
+       PANTALLA DE JUEGO
+    ============================================================ */
+        #gameScreen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem 0.5rem;
+        }
+
+        /* Header del HUD */
+        .hud {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            background: var(--panel);
+            border: 1px solid var(--borde);
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .hud-label {
+            font-size: 0.35rem;
+            color: #888;
+            letter-spacing: 2px;
+        }
+
+        .hud-val {
+            font-size: 0.7rem;
+            color: var(--amarillo);
+        }
+
+        /* Vidas representadas con mini-chevitos */
+        #vidasContainer span {
+            color: var(--amarillo);
+            font-size: 1rem;
+            margin: 0 2px;
+        }
+
+        /* Canvas principal del juego */
+        #gameCanvas {
+            display: block;
+            border: 2px solid #333;
+            border-radius: 2px;
+            background: #000;
+            touch-action: none;
+            /* para swipe en móvil */
+        }
+
+        /* Controles táctiles (móvil) */
+        .controles-movil {
+            margin-top: 0.8rem;
+            display: grid;
+            grid-template-columns: repeat(3, 52px);
+            grid-template-rows: repeat(3, 52px);
+            gap: 4px;
+        }
+
+        .btn-dpad {
+            font-family: 'Press Start 2P', monospace;
+            background: var(--panel);
+            color: var(--blanco);
+            border: 1px solid #444;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.1s;
+        }
+
+        .btn-dpad:active {
+            background: #333;
+        }
+
+        .btn-dpad.centro {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        /* ============================================================
+       OVERLAYS: PAUSA, GAME OVER, NIVEL SUPERADO
+    ============================================================ */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .overlay.activo {
+            display: flex;
+        }
+
+        .overlay h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1rem, 5vw, 2rem);
+            margin-bottom: 1rem;
+        }
+
+        .overlay p {
+            font-size: 0.45rem;
+            color: #aaa;
+            margin-bottom: 2rem;
+            line-height: 2;
+        }
+
+        .overlay button {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.5rem;
+            background: transparent;
+            border: 2px solid currentColor;
+            padding: 10px 24px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            margin: 0.3rem;
+            transition: all 0.15s;
+        }
+
+        .overlay button:hover {
+            opacity: 0.7;
+            box-shadow: 0 0 12px currentColor;
+        }
+
+        #overlayGameOver h2 {
+            color: var(--rojo);
+        }
+
+        #overlayGameOver button {
+            color: var(--rojo);
+        }
+
+        #overlayPausa h2 {
+            color: var(--cyan);
+        }
+
+        #overlayPausa button {
+            color: var(--cyan);
+        }
+
+        #overlayNivel h2 {
+            color: var(--verde);
+        }
+
+        #overlayNivel button {
+            color: var(--verde);
+        }
+
+        #overlayGana h2 {
+            color: var(--amarillo);
+        }
+
+        #overlayGana button {
+            color: var(--amarillo);
+        }
+
+        /* Partículas de confeti (decoración) */
+        .confeti {
+            position: fixed;
+            top: -10px;
+            font-size: 1.5rem;
+            animation: caer linear forwards;
+            pointer-events: none;
+            z-index: 101;
+        }
+
+        @keyframes caer {
+            to {
+                transform: translateY(110vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* ============================================================
+       PIE DE PÁGINA
+    ============================================================ */
+        footer {
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.32rem;
+            color: #444;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════════════════════════════════════════════
+     PANTALLA DE INICIO / SPLASH
+════════════════════════════════════════════════════ -->
+    <div id="splash">
+        <h1>CHEPITO<br>&amp; LOS FANTASMAS<br>DEL METRO</h1>
+        <p class="subtitle">★ BOGOTÁ ARCADE 1984 ★</p>
+
+        <!-- Mini-canvas de animación decorativa en el splash -->
+        <canvas id="previewCanvas" width="280" height="100"></canvas>
+
+        <div class="instrucciones">
+            <h3>⚡ CÓMO JUGAR ⚡</h3>
+            <p>🗺️ Chepito recorre las estaciones del Metro de Bogotá comiendo <span
+                    style="color:var(--amarillo)">arepas</span>.</p>
+            <p>👻 Evita los 4 fantasmas: <span style="color:#FF6B9D">Lorena</span>, <span
+                    style="color:#00BFFF">Camilo</span>, <span style="color:#FF8C00">Juancho</span> y <span
+                    style="color:#00FF88">Doña Rosa</span>.</p>
+            <p>🌶️ Come una <span style="color:var(--naranja)">empanada de poder</span> para asustar a los fantasmas por
+                8 segundos.</p>
+            <p>⭐ Junta todas las arepas para pasar al siguiente nivel.</p>
+            <p style="margin-top:1rem">
+                <span class="key">↑ ↓ ← →</span> o <span class="key">W A S D</span> — Mover<br>
+                <span class="key">P</span> — Pausar &nbsp;|&nbsp; <span class="key">ESC</span> — Menú
+            </p>
+        </div>
+
+        <button id="btnStart">▶ INICIAR JUEGO</button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+     PANTALLA PRINCIPAL DEL JUEGO
+════════════════════════════════════════════════════ -->
+    <div id="gameScreen">
+
+        <!-- HUD: puntos, nivel, vidas -->
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">PUNTOS</span>
+                <span class="hud-val" id="hudPuntos">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">NIVEL</span>
+                <span class="hud-val" id="hudNivel">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">HI-SCORE</span>
+                <span class="hud-val" id="hudHi">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">VIDAS</span>
+                <div id="vidasContainer"></div>
+            </div>
+        </div>
+
+        <!-- Canvas principal donde se renderiza el juego -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Controles D-Pad para pantallas táctiles -->
+        <div class="controles-movil">
+            <div></div>
+            <button class="btn-dpad" id="dUp" aria-label="Arriba">▲</button>
+            <div></div>
+            <button class="btn-dpad" id="dLeft" aria-label="Izquierda">◀</button>
+            <div class="btn-dpad centro"></div>
+            <button class="btn-dpad" id="dRight" aria-label="Derecha">▶</button>
+            <div></div>
+            <button class="btn-dpad" id="dDown" aria-label="Abajo">▼</button>
+            <div></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+     OVERLAYS (capas emergentes)
+════════════════════════════════════════════════════ -->
+
+    <!-- Overlay: PAUSA -->
+    <div class="overlay" id="overlayPausa">
+        <h2>⏸ PAUSA</h2>
+        <p>El juego está en pausa.<br>¿Le sigues o qué, parce?</p>
+        <button onclick="reanudar()">▶ CONTINUAR</button>
+        <button onclick="irAlMenu()">🏠 MENÚ</button>
+    </div>
+
+    <!-- Overlay: GAME OVER -->
+    <div class="overlay" id="overlayGameOver">
+        <h2>💀 GAME OVER</h2>
+        <p id="goTexto">Se le acabaron las vidas.<br>Puntaje final: <span id="goPuntos">0</span></p>
+        <button onclick="reiniciarJuego()">🔄 INTENTAR DE NUEVO</button>
+        <button onclick="irAlMenu()">🏠 MENÚ</button>
+    </div>
+
+    <!-- Overlay: NIVEL SUPERADO -->
+    <div class="overlay" id="overlayNivel">
+        <h2>🎉 ¡NIVEL SUPERADO!</h2>
+        <p id="nivelTexto">¡Eso, parce! Siguiente estación...</p>
+        <button onclick="siguienteNivel()">→ SIGUIENTE NIVEL</button>
+    </div>
+
+    <!-- Overlay: GANAS EL JUEGO -->
+    <div class="overlay" id="overlayGana">
+        <h2>🏆 ¡CAMPEÓN!</h2>
+        <p>¡Completaste todos los niveles!<br>Puntaje: <span id="ganaPuntos">0</span><br>¡Eres el verraco del Metro!</p>
+        <button onclick="reiniciarJuego()">🔄 JUGAR DE NUEVO</button>
+        <button onclick="irAlMenu()">🏠 MENÚ</button>
+    </div>
+
+    <footer>CHEPITO &amp; LOS FANTASMAS DEL METRO © 2024 — Hecho con ❤️ en Bogotá, Colombia</footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        /* ================================================================
+           ╔═══════════════════════════════════════════════════════════════╗
+           ║           CHEPITO & LOS FANTASMAS DEL METRO                  ║
+           ║           Motor de juego — JavaScript ES6                    ║
+           ║           VERSIÓN CORREGIDA — SPAWN FUERA DE LA CASITA      ║
+           ╚═══════════════════════════════════════════════════════════════╝
+        ================================================================ */
+
+        /* ================================================================
+           1. CONSTANTES & CONFIGURACIÓN GLOBAL
+        ================================================================ */
+
+        const TILE = 20;
+        const COLS = 21;
+        const FILAS = 23;
+        const ANCHO = TILE * COLS;
+        const ALTO = TILE * FILAS;
+
+        const TIPO = {
+            PARED: 0,
+            AREPA: 1,
+            VACIO: 2,
+            EMPANADA: 3,
+            PUERTA: 4,
+            TUNEL: 5,
+        };
+
+        const VEL_BASE_JUGADOR = 1.8;
+        const VEL_BASE_FANTASMA = 1.2;
+        const TIEMPO_ASUSTADO = 8000;
+        const PTS_AREPA = 10;
+        const PTS_EMPANADA = 50;
+        const PTS_FANTASMA = [200, 400, 800, 1600];
+        const MODO_CAMBIO_INTERVALO = 7000;
+
+        /* ================================================================
+           2. MAPA DEL LABERINTO
+        ================================================================ */
+        const MAPA_BASE = [
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+            [0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3, 0],
+            [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0],
+            [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+            [0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0],
+            [0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+            [0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0],
+            [0, 0, 0, 0, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1, 0, 0, 0, 0],
+            [0, 0, 0, 0, 1, 0, 2, 0, 0, 2, 2, 2, 0, 0, 2, 0, 1, 0, 0, 0, 0],
+            [5, 2, 2, 2, 1, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 1, 2, 2, 2, 5],
+            [0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0],
+            [0, 0, 0, 0, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1, 0, 0, 0, 0],
+            [0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0],
+            [0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 4, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+            [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0],
+            [0, 3, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 3, 0],
+            [0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0],
+            [0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+            [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+            [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+            [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ];
+
+        /* ================================================================
+           3. ESTADO DEL JUEGO
+        ================================================================ */
+        let estado = {
+            mapa: [],
+            puntos: 0,
+            hiScore: parseInt(localStorage.getItem('chepito_hi') || '0'),
+            vidas: 3,
+            nivel: 1,
+            arepasTotal: 0,
+            arepasComidas: 0,
+            modoAsustado: false,
+            timerAsustado: null,
+            comboFantasma: 0,
+            corriendo: false,
+            pausado: false,
+            animFrame: null,
+            ultimoTick: 0,
+            modoGlobal: 'scatter',
+            modoTimer: 0,
+        };
+
+        /* ================================================================
+           4. JUGADOR — CHEPITO (SPAWN CORREGIDO: FILA 19, COLUMNA 10)
+        ================================================================ */
+        let chepito = {
+            x: 10 * TILE,   // Columna 10
+            y: 19 * TILE,   // FILA 19 (fuera de la casita)
+            dir: { x: 0, y: 0 },
+            dirNext: { x: 0, y: 0 },
+            vel: VEL_BASE_JUGADOR,
+            boca: 0,
+            bocaDir: 1,
+            muerto: false,
+            animMuerte: 0,
+        };
+
+        /* ================================================================
+           5. FANTASMAS
+        ================================================================ */
+        const FANTASMAS_CONFIG = [
+            { nombre: 'Lorena', color: '#FF6B9D', colorAsust: '#3333FF', spawnX: 9, spawnY: 9, estrategia: 'directo', esquina: { tx: 18, ty: 1 } },
+            { nombre: 'Camilo', color: '#00BFFF', colorAsust: '#3333FF', spawnX: 10, spawnY: 9, estrategia: 'emboscada', esquina: { tx: 2, ty: 1 } },
+            { nombre: 'Juancho', color: '#FF8C00', colorAsust: '#3333FF', spawnX: 11, spawnY: 9, estrategia: 'alterno', esquina: { tx: 18, ty: 21 } },
+            { nombre: 'DonRosa', color: '#00FF88', colorAsust: '#3333FF', spawnX: 10, spawnY: 11, estrategia: 'aleatorio', esquina: { tx: 2, ty: 21 } },
+        ];
+
+        let fantasmas = [];
+
+        /* ================================================================
+           REFERENCIAS AL DOM
+        ================================================================ */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const preCanvas = document.getElementById('previewCanvas');
+        const preCtx = preCanvas.getContext('2d');
+
+        canvas.width = ANCHO;
+        canvas.height = ALTO;
+
+        /* ================================================================
+           6. INICIALIZACIÓN DE NIVEL
+        ================================================================ */
+        function inicializarNivel() {
+            estado.mapa = MAPA_BASE.map(fila => [...fila]);
+
+            estado.arepasTotal = 0;
+            estado.arepasComidas = 0;
+            for (let f = 0; f < FILAS; f++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (estado.mapa[f][c] === TIPO.AREPA || estado.mapa[f][c] === TIPO.EMPANADA) {
+                        estado.arepasTotal++;
+                    }
+                }
+            }
+
+            // SPAWN CORREGIDO: Chepito aparece en la fila 19, columna 10
+            chepito.x = 10 * TILE;
+            chepito.y = 19 * TILE;
+            chepito.dir = { x: 0, y: 0 };
+            chepito.dirNext = { x: 0, y: 0 };
+            chepito.vel = VEL_BASE_JUGADOR + (estado.nivel - 1) * 0.15;
+            chepito.muerto = false;
+            chepito.animMuerte = 0;
+
+            if (estado.timerAsustado) clearTimeout(estado.timerAsustado);
+            estado.modoAsustado = false;
+            estado.comboFantasma = 0;
+            estado.modoGlobal = 'scatter';
+            estado.modoTimer = 0;
+
+            fantasmas = FANTASMAS_CONFIG.map((cfg, i) => ({
+                ...cfg,
+                x: cfg.spawnX * TILE,
+                y: cfg.spawnY * TILE,
+                dir: { x: 1, y: 0 },
+                vel: VEL_BASE_FANTASMA + (estado.nivel - 1) * 0.1,
+                modo: 'casita',
+                tiempoSalida: 1000 + i * 800,
+                vivo: true,
+                parpadeando: false,
+            }));
+
+            fantasmas.forEach((f, i) => {
+                setTimeout(() => {
+                    if (f.modo === 'casita') {
+                        f.modo = 'scatter';
+                        f.x = f.spawnX * TILE;
+                        f.y = f.spawnY * TILE;
+                    }
+                }, f.tiempoSalida);
+            });
+
+            actualizarHUD();
+        }
+
+        /* ================================================================
+           ACTUALIZAR HUD
+        ================================================================ */
+        function actualizarHUD() {
+            document.getElementById('hudPuntos').textContent = estado.puntos;
+            document.getElementById('hudNivel').textContent = estado.nivel;
+            document.getElementById('hudHi').textContent = estado.hiScore;
+
+            const cont = document.getElementById('vidasContainer');
+            cont.innerHTML = '';
+            for (let i = 0; i < estado.vidas; i++) {
+                const span = document.createElement('span');
+                span.textContent = '●';
+                cont.appendChild(span);
+            }
+        }
+
+        /* ================================================================
+           7. LÓGICA DE MOVIMIENTO — CHEPITO (CON PUERTA BLOQUEADA)
+        ================================================================ */
+        function puedeMoverse(px, py, dx, dy, esFantasma = false) {
+            const radio = TILE * 0.4;
+            const futX = px + dx * radio;
+            const futY = py + dy * radio;
+
+            const puntos = [
+                { x: futX - radio * 0.7, y: futY - radio * 0.7 },
+                { x: futX + radio * 0.7, y: futY - radio * 0.7 },
+                { x: futX - radio * 0.7, y: futY + radio * 0.7 },
+                { x: futX + radio * 0.7, y: futY + radio * 0.7 },
+            ];
+
+            for (const p of puntos) {
+                const col = Math.floor(p.x / TILE);
+                const fil = Math.floor(p.y / TILE);
+                if (fil < 0 || fil >= FILAS || col < 0 || col >= COLS) continue;
+
+                const tile = estado.mapa[fil][col];
+                if (tile === TIPO.PARED) return false;
+                // Chepito NO puede pasar por la puerta (tipo 4)
+                if (tile === TIPO.PUERTA && !esFantasma) return false;
+            }
+            return true;
+        }
+
+        function moverChepito(dt) {
+            if (chepito.muerto) return;
+
+            chepito.boca += chepito.bocaDir * 0.12;
+            if (chepito.boca > 0.3) chepito.bocaDir = -1;
+            if (chepito.boca < 0) { chepito.bocaDir = 1; chepito.boca = 0; }
+
+            const velocidad = chepito.vel * (dt / 16.67);
+
+            const alineadoX = Math.abs(chepito.x % TILE) < 2;
+            const alineadoY = Math.abs(chepito.y % TILE) < 2;
+
+            if (alineadoX && alineadoY) {
+                const nx = chepito.dirNext.x;
+                const ny = chepito.dirNext.y;
+                if (nx !== 0 || ny !== 0) {
+                    if (puedeMoverse(chepito.x, chepito.y, nx, ny, false)) {
+                        chepito.dir = { x: nx, y: ny };
+                        chepito.x = Math.round(chepito.x / TILE) * TILE;
+                        chepito.y = Math.round(chepito.y / TILE) * TILE;
+                    }
+                }
+            }
+
+            if (chepito.dir.x !== 0 || chepito.dir.y !== 0) {
+                if (puedeMoverse(chepito.x, chepito.y, chepito.dir.x, chepito.dir.y, false)) {
+                    chepito.x += chepito.dir.x * velocidad;
+                    chepito.y += chepito.dir.y * velocidad;
+                } else {
+                    chepito.x = Math.round(chepito.x / TILE) * TILE;
+                    chepito.y = Math.round(chepito.y / TILE) * TILE;
+                }
+            }
+
+            if (chepito.x < -TILE) chepito.x = ANCHO;
+            if (chepito.x > ANCHO) chepito.x = -TILE;
+
+            const tileCol = Math.round(chepito.x / TILE);
+            const tileFil = Math.round(chepito.y / TILE);
+
+            if (tileFil >= 0 && tileFil < FILAS && tileCol >= 0 && tileCol < COLS) {
+                const tile = estado.mapa[tileFil][tileCol];
+
+                if (tile === TIPO.AREPA) {
+                    estado.mapa[tileFil][tileCol] = TIPO.VACIO;
+                    estado.puntos += PTS_AREPA;
+                    estado.arepasComidas++;
+                    actualizarHUD();
+                    verificarNivelCompleto();
+                }
+
+                if (tile === TIPO.EMPANADA) {
+                    estado.mapa[tileFil][tileCol] = TIPO.VACIO;
+                    estado.puntos += PTS_EMPANADA;
+                    estado.arepasComidas++;
+                    activarModoAsustado();
+                    actualizarHUD();
+                    verificarNivelCompleto();
+                }
+            }
+        }
+
+        /* ================================================================
+           8. LÓGICA DE MOVIMIENTO — FANTASMAS (PUERTA PERMITIDA)
+        ================================================================ */
+        function moverFantasmas(dt) {
+            estado.modoTimer += dt;
+            if (estado.modoTimer >= MODO_CAMBIO_INTERVALO) {
+                estado.modoTimer = 0;
+                estado.modoGlobal = (estado.modoGlobal === 'scatter') ? 'chase' : 'scatter';
+            }
+
+            fantasmas.forEach(f => {
+                if (!f.vivo) return;
+                if (f.modo === 'casita') return;
+
+                const velocidad = f.vel * (dt / 16.67);
+                const target = calcularTarget(f);
+                moverFantasmaHaciaTarget(f, target, velocidad);
+
+                if (f.x < -TILE) f.x = ANCHO;
+                if (f.x > ANCHO) f.x = -TILE;
+            });
+        }
+
+        function calcularTarget(f) {
+            const chCol = Math.round(chepito.x / TILE);
+            const chFil = Math.round(chepito.y / TILE);
+
+            if (f.modo === 'asustado') {
+                return { tx: Math.floor(Math.random() * COLS), ty: Math.floor(Math.random() * FILAS) };
+            }
+            if (f.modo === 'ojos') {
+                return { tx: 10, ty: 10 };
+            }
+
+            const modo = (f.modo === 'scatter' || f.modo === 'chase') ? estado.modoGlobal : f.modo;
+
+            if (modo === 'scatter') return f.esquina;
+
+            switch (f.estrategia) {
+                case 'directo': return { tx: chCol, ty: chFil };
+                case 'emboscada': return { tx: Math.max(0, Math.min(COLS - 1, chCol + chepito.dir.x * 4)), ty: Math.max(0, Math.min(FILAS - 1, chFil + chepito.dir.y * 4)) };
+                case 'alterno': {
+                    const dist = Math.abs(f.x / TILE - chCol) + Math.abs(f.y / TILE - chFil);
+                    return dist > 8 ? { tx: chCol, ty: chFil } : f.esquina;
+                }
+                case 'aleatorio': return { tx: Math.max(0, Math.min(COLS - 1, chCol + (Math.random() > 0.5 ? 3 : -3))), ty: Math.max(0, Math.min(FILAS - 1, chFil + (Math.random() > 0.5 ? 3 : -3))) };
+                default: return { tx: chCol, ty: chFil };
+            }
+        }
+
+        function moverFantasmaHaciaTarget(f, target, velocidad) {
+            const alineadoX = Math.abs(f.x % TILE) < velocidad + 1;
+            const alineadoY = Math.abs(f.y % TILE) < velocidad + 1;
+
+            if (alineadoX && alineadoY) {
+                const col = Math.round(f.x / TILE);
+                const fil = Math.round(f.y / TILE);
+
+                const dirs = [
+                    { x: 1, y: 0 },
+                    { x: -1, y: 0 },
+                    { x: 0, y: 1 },
+                    { x: 0, y: -1 },
+                ];
+
+                const opciones = dirs.filter(d => {
+                    if (f.modo !== 'ojos' && d.x === -f.dir.x && d.y === -f.dir.y) return false;
+                    const nc = col + d.x;
+                    const nf = fil + d.y;
+                    if (nc < 0 || nc >= COLS || nf < 0 || nf >= FILAS) return false;
+                    const tile = estado.mapa[nf][nc];
+                    // Fantasmas sí pueden pasar por la puerta (tipo 4)
+                    return tile !== TIPO.PARED;
+                });
+
+                if (opciones.length > 0) {
+                    let mejorDir;
+                    if (f.modo === 'asustado') {
+                        mejorDir = opciones[Math.floor(Math.random() * opciones.length)];
+                    } else {
+                        mejorDir = opciones.reduce((mejor, d) => {
+                            const dc = col + d.x - target.tx;
+                            const df = fil + d.y - target.ty;
+                            const distD = dc * dc + df * df;
+                            const bdc = col + mejor.x - target.tx;
+                            const bdf = fil + mejor.y - target.ty;
+                            const distM = bdc * bdc + bdf * bdf;
+                            return distD < distM ? d : mejor;
+                        });
+                    }
+                    f.dir = mejorDir;
+                    f.x = col * TILE;
+                    f.y = fil * TILE;
+                }
+            }
+
+            f.x += f.dir.x * velocidad;
+            f.y += f.dir.y * velocidad;
+        }
+
+        /* ================================================================
+           9. ACTIVAR MODO ASUSTADO
+        ================================================================ */
+        function activarModoAsustado() {
+            if (estado.timerAsustado) clearTimeout(estado.timerAsustado);
+            estado.modoAsustado = true;
+            estado.comboFantasma = 0;
+
+            fantasmas.forEach(f => {
+                if (f.vivo && f.modo !== 'ojos' && f.modo !== 'casita') {
+                    f.modo = 'asustado';
+                    f.parpadeando = false;
+                    f.dir = { x: -f.dir.x || 1, y: -f.dir.y || 0 };
+                }
+            });
+
+            setTimeout(() => {
+                fantasmas.forEach(f => { if (f.modo === 'asustado') f.parpadeando = true; });
+            }, TIEMPO_ASUSTADO - 3000);
+
+            estado.timerAsustado = setTimeout(() => {
+                estado.modoAsustado = false;
+                fantasmas.forEach(f => {
+                    if (f.modo === 'asustado') {
+                        f.modo = 'chase';
+                        f.parpadeando = false;
+                    }
+                });
+            }, TIEMPO_ASUSTADO);
+        }
+
+        /* ================================================================
+           10. DETECCIÓN DE COLISIONES
+        ================================================================ */
+        function verificarColisiones() {
+            if (chepito.muerto) return;
+
+            fantasmas.forEach(f => {
+                if (!f.vivo || f.modo === 'casita') return;
+                if (f.modo === 'ojos') return;
+
+                const dx = chepito.x - f.x;
+                const dy = chepito.y - f.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < TILE * 0.6) {
+                    if (f.modo === 'asustado') {
+                        f.modo = 'ojos';
+                        f.vivo = false;
+                        const pts = PTS_FANTASMA[Math.min(estado.comboFantasma, 3)];
+                        estado.puntos += pts;
+                        estado.comboFantasma++;
+                        actualizarHUD();
+
+                        setTimeout(() => {
+                            f.x = f.spawnX * TILE;
+                            f.y = f.spawnY * TILE;
+                            f.dir = { x: 1, y: 0 };
+                            f.modo = 'scatter';
+                            f.vivo = true;
+                        }, 3000);
+                    } else {
+                        chepitoPierde();
+                    }
+                }
+            });
+        }
+
+        /* ================================================================
+           11. CHEPITO PIERDE UNA VIDA
+        ================================================================ */
+        function chepitoPierde() {
+            if (chepito.muerto) return;
+            chepito.muerto = true;
+            estado.vidas--;
+            actualizarHUD();
+
+            setTimeout(() => {
+                if (estado.vidas <= 0) {
+                    gameOver();
+                } else {
+                    inicializarNivel();
+                }
+            }, 1500);
+        }
+
+        /* ================================================================
+           12. VERIFICAR NIVEL COMPLETO
+        ================================================================ */
+        function verificarNivelCompleto() {
+            if (estado.arepasComidas >= estado.arepasTotal) {
+                estado.corriendo = false;
+                if (estado.nivel >= 3) {
+                    document.getElementById('ganaPuntos').textContent = estado.puntos;
+                    mostrarOverlay('overlayGana');
+                    lanzarConfeti();
+                } else {
+                    document.getElementById('nivelTexto').textContent =
+                        `¡Nivel ${estado.nivel} completado! Puntos: ${estado.puntos}`;
+                    mostrarOverlay('overlayNivel');
+                }
+                actualizarHiScore();
+            }
+        }
+
+        function gameOver() {
+            estado.corriendo = false;
+            document.getElementById('goPuntos').textContent = estado.puntos;
+            mostrarOverlay('overlayGameOver');
+            actualizarHiScore();
+        }
+
+        function actualizarHiScore() {
+            if (estado.puntos > estado.hiScore) {
+                estado.hiScore = estado.puntos;
+                localStorage.setItem('chepito_hi', estado.hiScore);
+                actualizarHUD();
+            }
+        }
+
+        /* ================================================================
+           13. RENDERIZADO
+        ================================================================ */
+        function dibujar() {
+            ctx.fillStyle = '#000010';
+            ctx.fillRect(0, 0, ANCHO, ALTO);
+
+            for (let f = 0; f < FILAS; f++) {
+                for (let c = 0; c < COLS; c++) {
+                    const tile = estado.mapa[f][c];
+                    const x = c * TILE;
+                    const y = f * TILE;
+
+                    if (tile === TIPO.PARED) {
+                        ctx.fillStyle = '#1565C0';
+                        ctx.fillRect(x, y, TILE, TILE);
+                        ctx.strokeStyle = '#42A5F5';
+                        ctx.lineWidth = 0.5;
+                        ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+                    }
+
+                    if (tile === TIPO.AREPA) {
+                        ctx.fillStyle = '#FFD700';
+                        ctx.beginPath();
+                        ctx.arc(x + TILE / 2, y + TILE / 2, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    if (tile === TIPO.EMPANADA) {
+                        const pulso = 0.8 + 0.2 * Math.sin(Date.now() / 200);
+                        ctx.fillStyle = '#FF6B35';
+                        ctx.shadowColor = '#FF6B35';
+                        ctx.shadowBlur = 10;
+                        ctx.beginPath();
+                        ctx.arc(x + TILE / 2, y + TILE / 2, 5 * pulso, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+
+                    if (tile === TIPO.PUERTA) {
+                        ctx.fillStyle = '#FF69B4';
+                        ctx.fillRect(x + 2, y + TILE / 2 - 2, TILE - 4, 4);
+                    }
+                }
+            }
+
+            fantasmas.forEach(f => {
+                if (f.modo !== 'casita' && f.vivo) dibujarFantasma(f);
+            });
+
+            if (!chepito.muerto) {
+                dibujarChepito();
+            } else {
+                dibujarMuerteChepito();
+            }
+        }
+
+        function dibujarChepito() {
+            const cx = chepito.x + TILE / 2;
+            const cy = chepito.y + TILE / 2;
+            const r = TILE / 2 - 1;
+
+            let angulo = 0;
+            if (chepito.dir.x === 1) angulo = 0;
+            if (chepito.dir.x === -1) angulo = Math.PI;
+            if (chepito.dir.y === 1) angulo = Math.PI / 2;
+            if (chepito.dir.y === -1) angulo = -Math.PI / 2;
+
+            const apertura = chepito.boca * Math.PI;
+
+            ctx.fillStyle = '#FFD700';
+            ctx.shadowColor = '#FFD700';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, r, angulo + apertura, angulo + Math.PI * 2 - apertura);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#000';
+            const ojox = cx + Math.cos(angulo - Math.PI / 3) * r * 0.6;
+            const ojoy = cy + Math.sin(angulo - Math.PI / 3) * r * 0.6;
+            ctx.beginPath();
+            ctx.arc(ojox, ojoy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function dibujarMuerteChepito() {
+            chepito.animMuerte += 0.04;
+            if (chepito.animMuerte > 1) return;
+
+            const cx = chepito.x + TILE / 2;
+            const cy = chepito.y + TILE / 2;
+            const r = TILE / 2 - 1;
+            const angulo = Math.PI * chepito.animMuerte;
+
+            ctx.fillStyle = `rgba(255,215,0,${1 - chepito.animMuerte})`;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, r * (1 - chepito.animMuerte * 0.5), angulo, Math.PI * 2 - angulo);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function dibujarFantasma(f) {
+            if (f.parpadeando && Math.floor(Date.now() / 200) % 2 === 0) return;
+
+            const fx = f.x + TILE / 2;
+            const fy = f.y + TILE / 2;
+            const r = TILE / 2 - 1;
+
+            let color = f.color;
+            if (f.modo === 'asustado') color = f.colorAsust;
+            if (f.modo === 'ojos') color = 'transparent';
+
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = f.modo === 'asustado' ? 0 : 6;
+
+            ctx.beginPath();
+            ctx.arc(fx, fy, r, Math.PI, 0);
+            ctx.lineTo(fx + r, fy + r);
+
+            const paso = (r * 2) / 3;
+            for (let i = 0; i < 3; i++) {
+                const bx = fx + r - paso * i;
+                ctx.lineTo(bx - paso / 2, fy + r - 3);
+                ctx.lineTo(bx - paso, fy + r);
+            }
+            ctx.lineTo(fx - r, fy + r);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            if (f.modo !== 'ojos') {
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.ellipse(fx - 3, fy - 2, 3, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(fx + 3, fy - 2, 3, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const pupdx = (chepito.x - f.x > 0) ? 1.5 : -1.5;
+                const pupdy = (chepito.y - f.y > 0) ? 1.5 : -1.5;
+                ctx.fillStyle = f.modo === 'asustado' ? '#F00' : '#00F';
+                ctx.beginPath();
+                ctx.arc(fx - 3 + pupdx, fy - 2 + pupdy, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(fx + 3 + pupdx, fy - 2 + pupdy, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (f.modo === 'asustado') {
+                    ctx.strokeStyle = '#FFF';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(fx, fy + 3, 4, 0.2, Math.PI - 0.2, true);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        /* ================================================================
+           14. BUCLE PRINCIPAL
+        ================================================================ */
+        function bucleJuego(timestamp) {
+            if (!estado.corriendo || estado.pausado) return;
+
+            const dt = Math.min(timestamp - estado.ultimoTick, 50);
+            estado.ultimoTick = timestamp;
+
+            moverChepito(dt);
+            moverFantasmas(dt);
+            verificarColisiones();
+
+            dibujar();
+
+            estado.animFrame = requestAnimationFrame(bucleJuego);
+        }
+
+        /* ================================================================
+           15. INPUT Y CONTROLES
+        ================================================================ */
+        document.addEventListener('keydown', e => {
+            const mapaTeclas = {
+                'ArrowUp': { x: 0, y: -1 },
+                'ArrowDown': { x: 0, y: 1 },
+                'ArrowLeft': { x: -1, y: 0 },
+                'ArrowRight': { x: 1, y: 0 },
+                'w': { x: 0, y: -1 }, 'W': { x: 0, y: -1 },
+                's': { x: 0, y: 1 }, 'S': { x: 0, y: 1 },
+                'a': { x: -1, y: 0 }, 'A': { x: -1, y: 0 },
+                'd': { x: 1, y: 0 }, 'D': { x: 1, y: 0 },
+            };
+
+            if (mapaTeclas[e.key]) {
+                e.preventDefault();
+                chepito.dirNext = mapaTeclas[e.key];
+            }
+
+            if (e.key === 'p' || e.key === 'P') togglePausa();
+            if (e.key === 'Escape') {
+                if (estado.corriendo) { estado.corriendo = false; irAlMenu(); }
+            }
+        });
+
+        function configurarDPad() {
+            const map = {
+                'dUp': { x: 0, y: -1 },
+                'dDown': { x: 0, y: 1 },
+                'dLeft': { x: -1, y: 0 },
+                'dRight': { x: 1, y: 0 },
+            };
+            Object.entries(map).forEach(([id, dir]) => {
+                const btn = document.getElementById(id);
+                btn.addEventListener('touchstart', e => {
+                    e.preventDefault();
+                    chepito.dirNext = dir;
+                }, { passive: false });
+                btn.addEventListener('mousedown', () => { chepito.dirNext = dir; });
+            });
+        }
+
+        /* ================================================================
+           16. GESTIÓN DE OVERLAYS
+        ================================================================ */
+        function mostrarOverlay(id) {
+            document.querySelectorAll('.overlay').forEach(o => o.classList.remove('activo'));
+            document.getElementById(id).classList.add('activo');
+        }
+
+        function ocultarOverlays() {
+            document.querySelectorAll('.overlay').forEach(o => o.classList.remove('activo'));
+        }
+
+        function togglePausa() {
+            if (!estado.corriendo && !estado.pausado) return;
+            estado.pausado = !estado.pausado;
+            if (estado.pausado) {
+                mostrarOverlay('overlayPausa');
+            } else {
+                ocultarOverlays();
+                estado.ultimoTick = performance.now();
+                estado.animFrame = requestAnimationFrame(bucleJuego);
+            }
+        }
+
+        function reanudar() {
+            ocultarOverlays();
+            estado.pausado = false;
+            estado.corriendo = true;
+            estado.ultimoTick = performance.now();
+            estado.animFrame = requestAnimationFrame(bucleJuego);
+        }
+
+        function siguienteNivel() {
+            ocultarOverlays();
+            estado.nivel++;
+            inicializarNivel();
+            estado.corriendo = true;
+            estado.pausado = false;
+            estado.ultimoTick = performance.now();
+            estado.animFrame = requestAnimationFrame(bucleJuego);
+        }
+
+        function reiniciarJuego() {
+            ocultarOverlays();
+            estado.puntos = 0;
+            estado.vidas = 3;
+            estado.nivel = 1;
+            inicializarNivel();
+            estado.corriendo = true;
+            estado.pausado = false;
+            estado.ultimoTick = performance.now();
+            estado.animFrame = requestAnimationFrame(bucleJuego);
+        }
+
+        function irAlMenu() {
+            estado.corriendo = false;
+            if (estado.animFrame) cancelAnimationFrame(estado.animFrame);
+            ocultarOverlays();
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('splash').style.display = 'flex';
+        }
+
+        /* ================================================================
+           17. INICIO DEL JUEGO
+        ================================================================ */
+        document.getElementById('btnStart').addEventListener('click', () => {
+            document.getElementById('splash').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'flex';
+
+            estado.puntos = 0;
+            estado.vidas = 3;
+            estado.nivel = 1;
+            inicializarNivel();
+
+            estado.corriendo = true;
+            estado.pausado = false;
+            estado.ultimoTick = performance.now();
+            estado.animFrame = requestAnimationFrame(bucleJuego);
+        });
+
+        configurarDPad();
+
+        /* ================================================================
+           18. CONFETI
+        ================================================================ */
+        function lanzarConfeti() {
+            const emojis = ['🎉', '⭐', '🏆', '🎊', '🌟', '🥇'];
+            for (let i = 0; i < 30; i++) {
+                const div = document.createElement('div');
+                div.className = 'confeti';
+                div.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                div.style.left = `${Math.random() * 100}vw`;
+                div.style.animationDuration = `${1.5 + Math.random() * 2}s`;
+                div.style.animationDelay = `${Math.random() * 0.5}s`;
+                document.body.appendChild(div);
+                setTimeout(() => div.remove(), 4000);
+            }
+        }
+
+        /* ================================================================
+           19. ANIMACIÓN SPLASH
+        ================================================================ */
+        (function animarSplash() {
+            let t = 0;
+            const chepitoDemo = { x: 30, dir: 1 };
+            const fantasmasDemo = [
+                { x: 120, color: '#FF6B9D', vel: 0.8 },
+                { x: 160, color: '#00BFFF', vel: 1.0 },
+                { x: 200, color: '#FF8C00', vel: 0.9 },
+                { x: 240, color: '#00FF88', vel: 1.1 },
+            ];
+
+            function frame() {
+                preCtx.fillStyle = '#000010';
+                preCtx.fillRect(0, 0, 280, 100);
+
+                t += 0.08;
+
+                preCtx.strokeStyle = '#1565C0';
+                preCtx.lineWidth = 1;
+                preCtx.beginPath();
+                preCtx.moveTo(10, 50);
+                preCtx.lineTo(270, 50);
+                preCtx.stroke();
+
+                for (let i = 0; i < 8; i++) {
+                    preCtx.fillStyle = '#FFD700';
+                    preCtx.beginPath();
+                    preCtx.arc(30 + i * 30, 50, 2, 0, Math.PI * 2);
+                    preCtx.fill();
+                }
+
+                chepitoDemo.x += 1.2 * chepitoDemo.dir;
+                if (chepitoDemo.x > 265) chepitoDemo.dir = -1;
+                if (chepitoDemo.x < 15) chepitoDemo.dir = 1;
+
+                const boca = 0.15 + 0.15 * Math.sin(t * 8);
+                const angulo = chepitoDemo.dir === 1 ? 0 : Math.PI;
+                preCtx.fillStyle = '#FFD700';
+                preCtx.beginPath();
+                preCtx.moveTo(chepitoDemo.x, 50);
+                preCtx.arc(chepitoDemo.x, 50, 10, angulo + boca, angulo + Math.PI * 2 - boca);
+                preCtx.closePath();
+                preCtx.fill();
+
+                fantasmasDemo.forEach((fd, i) => {
+                    fd.x += fd.vel * (i % 2 === 0 ? 0.7 : -0.7);
+                    if (fd.x > 270) fd.x = 10;
+                    if (fd.x < 10) fd.x = 270;
+
+                    preCtx.fillStyle = fd.color;
+                    preCtx.beginPath();
+                    preCtx.arc(fd.x, 70 + Math.sin(t + i) * 5, 8, Math.PI, 0);
+                    preCtx.lineTo(fd.x + 8, 83);
+                    for (let j = 0; j < 3; j++) {
+                        preCtx.lineTo(fd.x + 8 - (16 / 3) * j - (16 / 6), 79);
+                        preCtx.lineTo(fd.x + 8 - (16 / 3) * (j + 1), 83);
+                    }
+                    preCtx.lineTo(fd.x - 8, 83);
+                    preCtx.closePath();
+                    preCtx.fill();
+                });
+
+                preCtx.fillStyle = '#444';
+                preCtx.font = '8px "Press Start 2P", monospace';
+                preCtx.textAlign = 'center';
+                preCtx.fillText('PREVIEW', 140, 15);
+
+                requestAnimationFrame(frame);
+            }
+
+            frame();
+        })();
+
+        /* ================================================================
+           FIN DEL MOTOR DE JUEGO
+           ¡Chepito ahora aparece fuera de la casita, listo para jugar!
+           Hecho con ♥ en Bogotá, Colombia
+        ================================================================ */
+    </script>
+</body>
+
+</html>
